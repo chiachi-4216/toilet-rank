@@ -78,20 +78,36 @@ const state = { cat: '', tab: 'map', mode: 'best', adding: false, pickMarker: nu
 const hash = location.hash.slice(1).split(',').map(Number);
 const map = L.map('map', { zoomControl: false, preferCanvas: true })
   .setView(hash.length === 3 && hash.every(Number.isFinite) ? [hash[0], hash[1]] : [23.7, 120.95], hash[2] || 8);
-// 地圖底圖：預設 warm（CARTO Positron + 暖色調）。網址加 ?map=voyager / light / osm 可以切換比較
-const TILES = {
-  voyager: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-  light:   'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  warm:    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-  osm:     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-};
-const mapStyle = TILES[new URLSearchParams(location.search).get('map')] ? new URLSearchParams(location.search).get('map') : 'warm';
+// 地圖底圖：OpenFreeMap（免費、不用 key、沒有用量上限）。預設 warm = Positron + 暖色調
+// 網址加 ?map=positron / bright / liberty / osm 可以切換比較
+const STYLES = { warm: 'positron', positron: 'positron', bright: 'bright', liberty: 'liberty' };
+const q = new URLSearchParams(location.search).get('map');
+const mapStyle = q === 'osm' || STYLES[q] ? q : 'warm';
 document.body.dataset.map = mapStyle;
 map.attributionControl.setPrefix(false);
-L.tileLayer(TILES[mapStyle], {
-  maxZoom: 19, subdomains: mapStyle === 'osm' ? 'abc' : 'abcd',
-  attribution: mapStyle === 'osm' ? '© OpenStreetMap' : '© OpenStreetMap © CARTO',
-}).addTo(map);
+function osmTiles() {
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+}
+if (mapStyle === 'osm' || !L.maplibreGL) {
+  osmTiles();
+} else {
+  try {
+    const gl = L.maplibreGL({
+      style: `https://tiles.openfreemap.org/styles/${STYLES[mapStyle]}`,
+      attribution: '<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> © OpenStreetMap',
+    }).addTo(map);
+    // 地名改用中文
+    const ml = gl.getMaplibreMap();
+    ml.on('load', () => {
+      for (const l of ml.getStyle().layers) {
+        if (l.type === 'symbol' && ml.getLayoutProperty(l.id, 'text-field') != null) {
+          ml.setLayoutProperty(l.id, 'text-field',
+            ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh'], ['get', 'name']]);
+        }
+      }
+    });
+  } catch (e) { osmTiles(); }
+}
 const layer = L.layerGroup().addTo(map);
 
 function color(t) {

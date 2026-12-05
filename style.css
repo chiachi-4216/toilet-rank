@@ -40,8 +40,7 @@ main{flex:1;position:relative;min-height:0}
 .legend i.pend{border:2px dashed #2f6f62;background:#fff}
 .leaflet-container{background:#ece6da;font:inherit}
 .leaflet-control-attribution{font-size:9px!important;background:rgba(255,253,248,.7)!important;padding:0 5px!important}
-body[data-map=warm] .leaflet-tile-pane{filter:sepia(.35) saturate(1.1) brightness(1.02)}
-body[data-map=voyager] .leaflet-tile-pane{filter:saturate(.85)}
+body[data-map=warm] .leaflet-tile-pane,body[data-map=warm] .leaflet-gl-layer{filter:sepia(.35) saturate(1.1) brightness(1.02)}
 
 /* 排行榜 */
 #rankView{overflow-y:auto;padding:0 14px calc(20px + var(--safe))}
