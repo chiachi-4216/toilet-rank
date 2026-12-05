@@ -100,7 +100,8 @@ if (mapStyle === 'osm' || !L.maplibreGL) {
     const ml = gl.getMaplibreMap();
     ml.on('load', () => {
       for (const l of ml.getStyle().layers) {
-        if (l.type === 'symbol' && ml.getLayoutProperty(l.id, 'text-field') != null) {
+        // 道路編號牌（有底框圖示的）保持原樣，不然會變成「中華二路」套在小框裡
+        if (l.type === 'symbol' && ml.getLayoutProperty(l.id, 'text-field') != null && !ml.getLayoutProperty(l.id, 'icon-image')) {
           ml.setLayoutProperty(l.id, 'text-field',
             ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh'], ['get', 'name']]);
         }
@@ -399,10 +400,13 @@ renderLogin(api.user);
 function openAbout() {
   openSheet(`<div class="about">
     <h2>為什麼叫「出恭」？🚽</h2>
-    <div class="pai">出恭入敬</div>
-    <div class="pai-cap">（示意）古代考場的如廁牌</div>
+    <div class="pai-wrap">
+      <div class="pai"><div class="pai-in"><span class="pai-txt">入敬</span></div></div>
+      <div class="pai"><div class="pai-in"><span class="pai-txt">出恭</span></div></div>
+    </div>
+    <div class="pai-cap">（示意）明清考場的「出恭入敬」牌</div>
     <p>「出恭」就是<b>上廁所</b>的文雅講法，典故來自明清的科舉考試。</p>
-    <p>相傳考生一進考場就不能隨便走動，想上廁所要先跟監考官領一塊寫著「<b>出恭入敬</b>」的牌子，拿著牌子才能離座。意思是：出去時恭恭敬敬，回來也要規規矩矩。</p>
+    <p>相傳考生一進考場就不能隨便走動，想上廁所要先跟監考官領「<b>出恭入敬</b>」牌，拿著牌子才能離座。意思是：出去時恭恭敬敬，回來也要規規矩矩。</p>
     <p>久而久之，「出恭」就變成上廁所的代稱：上小號叫「出小恭」，上大號叫「出大恭」。</p>
     <p>所以「出恭指南」，就是<b>全台灣上廁所的米其林指南</b>——只是評審是你。</p>
     <button class="btn" data-close>懂了，帶我去找廁所</button>
