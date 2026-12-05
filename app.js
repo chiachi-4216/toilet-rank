@@ -33,6 +33,12 @@ async function supabaseApi() {
     rate: async (toilet_id, r) => ok(await sb.from('ratings').upsert({ ...r, toilet_id, user_id: user.id },
       { onConflict: 'toilet_id,user_id' })),
     report: async (toilet_id, reason) => ok(await sb.from('reports').insert({ toilet_id, reason })),
+    search: async q => ok(await sb.rpc('search_toilets', { q })),
+    deleteToilet: async id => {
+      const { data, error } = await sb.from('toilets').delete().eq('id', id).select('id');
+      if (error) throw new Error(error.message);
+      if (!data?.length) throw new Error('已經有其他人評過分，不能刪了，請用「回報問題」');
+    },
   };
 }
 
@@ -68,6 +74,11 @@ async function demoApi() {
       if (t.status === 'pending' && demoRatings.filter(x => x.toilet_id === toilet_id).length >= 3) t.status = 'active';
     },
     report: async () => {},
+    search: async q => all().filter(t => t.name.includes(q) || (t.address || '').includes(q)).slice(0, 20),
+    deleteToilet: async id => {
+      if (demoRatings.some(r => r.toilet_id === id && r.user_id !== 'me')) throw new Error('已經有其他人評過分，不能刪了');
+      const t = demoToilets.find(x => x.id === id); if (t) t.status = 'hidden';
+    },
   };
 }
 
@@ -161,6 +172,57 @@ $('#addBtn').onclick = () => {
   $('#zoomHint').hidden = true;
 };
 $('#cancelAdd').onclick = () => { state.adding = false; $('#addHint').hidden = true; loadMarkers(); };
+
+// =================== 搜尋（廁所名稱 + 地點） ===================
+const searchBox = $('#searchBox'), searchRes = $('#searchRes');
+let searchTimer, searchSeq = 0, pinMarker = null;
+async function searchPlaces(q) {
+  // Photon（OpenStreetMap 的免費地點搜尋），限定台灣範圍
+  const u = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=5&lat=23.7&lon=120.96&bbox=118.1,21.8,122.1,26.5`;
+  const res = await fetch(u); if (!res.ok) return [];
+  const j = await res.json();
+  return j.features.map(f => {
+    const p = f.properties, [lng, lat] = f.geometry.coordinates;
+    const sub = [p.state || p.city, p.district || p.county, p.street].filter(Boolean).join(' ');
+    return { name: p.name || p.street || q, sub, lat, lng };
+  }).filter(x => x.lat > 21 && x.lat < 27);
+}
+async function doSearch() {
+  const q = searchBox.value.trim();
+  if (q.length < 2) { searchRes.hidden = true; return; }
+  const seq = ++searchSeq;
+  searchRes.hidden = false;
+  searchRes.innerHTML = '<div class="sr-empty">搜尋中…</div>';
+  const [toilets, places] = await Promise.all([
+    api.search(q).catch(() => []), searchPlaces(q).catch(() => []),
+  ]);
+  if (seq !== searchSeq) return;
+  const html = [
+    toilets.length ? `<div class="sr-h">🚽 廁所</div>` + toilets.map(t => `
+      <button class="sr-item" data-tid="${t.id}" data-lat="${t.lat}" data-lng="${t.lng}">
+        <b>${CAT[t.category]?.e ?? ''} ${esc(t.name)}</b>
+        <small>${t.rating_count ? (+t.avg_overall).toFixed(1) + ' ★・' + t.rating_count + ' 人評・' : ''}${esc(t.address || t.city || '')}</small>
+      </button>`).join('') : '',
+    places.length ? `<div class="sr-h">📍 地點（跳過去找附近的廁所）</div>` + places.map(p => `
+      <button class="sr-item" data-lat="${p.lat}" data-lng="${p.lng}" data-name="${esc(p.name)}">
+        <b>${esc(p.name)}</b><small>${esc(p.sub)}</small>
+      </button>`).join('') : '',
+  ].join('');
+  searchRes.innerHTML = html || '<div class="sr-empty">找不到 😢 換個關鍵字，或在地圖上按 ＋ 自己新增</div>';
+}
+searchBox.addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(doSearch, 400); });
+searchBox.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); doSearch(); searchBox.blur(); } });
+$('#searchClear').onclick = () => { searchBox.value = ''; searchRes.hidden = true; if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; } };
+searchRes.onclick = e => {
+  const b = e.target.closest('.sr-item'); if (!b) return;
+  searchRes.hidden = true; searchBox.blur();
+  if (state.tab !== 'map') document.querySelector('[data-tab=map]').click();
+  const ll = [+b.dataset.lat, +b.dataset.lng];
+  if (pinMarker) { map.removeLayer(pinMarker); pinMarker = null; }
+  if (b.dataset.tid) { map.setView(ll, 18); openToilet(+b.dataset.tid); }
+  else { map.setView(ll, 17); pinMarker = L.marker(ll).addTo(map).bindTooltip(b.dataset.name, { permanent: true, direction: 'top', offset: [-15, -12] }); }
+};
+document.addEventListener('click', e => { if (!e.target.closest('.search')) searchRes.hidden = true; });
 
 // =================== 分類 / 分頁 ===================
 $('#chips').innerHTML = CATS.map(([k, n, e]) => `<button class="chip${k === '' ? ' on' : ''}" data-cat="${k}">${e} ${n}</button>`).join('');
@@ -265,7 +327,14 @@ async function openToilet(id) {
 </div>`).join('')
           : '<div class="empty" style="padding:16px">還沒人評過，你來當第一個勇者 💪</div>'}
       </div>
+      ${t.source === 'user' && api.user && t.created_by === api.user.id
+        ? '<button class="btn danger" id="delBtn">🗑 刪除這間（我新增的）</button>' : ''}
       <button class="report" id="reportBtn">回報問題（不存在／位置錯／不當內容）</button>`);
+    $('#delBtn') && ($('#delBtn').onclick = async () => {
+      if (!confirm(`確定刪除「${t.name}」？你自己的評分也會一起刪掉。`)) return;
+      try { await api.deleteToilet(t.id); closeSheet(); loadMarkers(); toast('刪掉了 🧹'); }
+      catch (e) { toast('刪除失敗：' + e.message); }
+    });
     $('#rateBtn').onclick = () => api.user ? openRateForm(t, mine) : needLogin('評分');
     $('#reportBtn').onclick = async () => {
       if (!api.user) return needLogin('回報');
