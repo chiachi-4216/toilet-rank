@@ -112,9 +112,9 @@ if (mapStyle === 'osm' || !L.maplibreGL) {
 const layer = L.layerGroup().addTo(map);
 
 function color(t) {
-  if (!t.rating_count) return '#b8b2a7';
+  if (!t.rating_count) return '#d9d0c2';
   const s = t.avg_overall;
-  return s >= 4.5 ? '#2f9e74' : s >= 3.5 ? '#8cbf3f' : s >= 2.5 ? '#f0b429' : '#e5534b';
+  return s >= 4.5 ? '#24b3a3' : s >= 3.5 ? '#9bd34a' : s >= 2.5 ? '#ffd23f' : '#ff5c5c';
 }
 
 let loadSeq = 0;
@@ -130,8 +130,8 @@ async function loadMarkers() {
     for (const t of rows) {
       const pending = t.status === 'pending';
       L.circleMarker([t.lat, t.lng], {
-        radius: t.rating_count ? 9 + Math.min(t.rating_count, 10) * 0.5 : 7,
-        color: pending ? '#2f6f62' : '#fff', weight: pending ? 2.5 : 2, dashArray: pending ? '3 3' : null,
+        radius: t.rating_count ? 10 + Math.min(t.rating_count, 10) * 0.5 : 8,
+        color: '#2b2118', weight: 2.5, dashArray: pending ? '3 3' : null,
         fillColor: pending ? '#fff' : color(t), fillOpacity: 1,
       }).on('click', () => openToilet(t.id)).addTo(layer);
     }
@@ -202,8 +202,8 @@ async function loadRank() {
       <li data-id="${t.id}">
         <div class="no">${state.mode === 'best' ? medal(i) : i + 1}</div>
         <div class="info"><b>${CAT[t.category]?.e ?? ''} ${esc(t.name)}</b>
+          <div class="score-line">${starBar(t.avg_overall)}<span class="sn">${(+t.avg_overall).toFixed(1)}</span><span class="cnt">（${t.rating_count} 人評）</span></div>
           <small>${esc(t.city || '')}${t.floor ? '・' + esc(t.floor) : ''}${t.official_grade ? '・官方 ' + esc(t.official_grade) : ''}</small></div>
-        <div class="sc"><b>${(+t.avg_overall).toFixed(1)}</b><small>${t.rating_count} 人評</small></div>
       </li>`).join('');
   } catch (e) { list.innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`; }
 }
@@ -218,6 +218,11 @@ function closeSheet() {
 $('#sheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+// 可顯示小數的星星條：4.3 分 = 4 顆滿 + 第 5 顆填 30%
+function starBar(avg, big = false) {
+  const pct = Math.max(0, Math.min(100, (+avg || 0) / 5 * 100));
+  return `<span class="sbar${big ? ' big' : ''}" aria-label="${(+avg || 0).toFixed(1)} 顆星"><span class="sbar-bg">★★★★★</span><span class="sbar-fg" style="width:${pct}%">★★★★★</span></span>`;
+}
 const ago = d => {
   const days = Math.floor((Date.now() - new Date(d)) / 86400000);
   return days < 1 ? '今天' : days < 30 ? `${days} 天前` : new Date(d).toLocaleDateString('zh-TW');
@@ -245,8 +250,9 @@ async function openToilet(id) {
       <div class="vs">
         <div><div class="k">官方評級</div><div class="v">${esc(t.official_grade?.replace('級', '') || '—')}</div></div>
         <div class="mid">VS</div>
-        <div><div class="k">網民評分</div><div class="v" style="color:${color(t)}">${t.rating_count ? (+t.avg_overall).toFixed(1) + ' ★' : '—'}</div>
-          <div class="k">${t.rating_count} 人評過</div></div>
+        <div><div class="k">網民評分</div>${t.rating_count
+            ? `<div class="v">${(+t.avg_overall).toFixed(1)}</div>${starBar(t.avg_overall, true)}<div class="k">${t.rating_count} 人評過</div>`
+            : '<div class="v">—</div><div class="k">還沒人評</div>'}</div>
       </div>
       ${facts.length ? `<div class="facts">${facts.map(f => `<span class="fact">${f}</span>`).join('')}</div>` : ''}
       <button class="btn" id="rateBtn">${mine ? '✏️ 修改我的評分' : '🧻 我要評分'}</button>

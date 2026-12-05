@@ -121,3 +121,83 @@ textarea{min-height:70px;resize:vertical}
 .about .pai-txt{writing-mode:vertical-rl;font-family:"Ma Shan Zheng","Kaiti TC","BiauKai","DFKai-SB",serif;font-size:40px;line-height:1;
   letter-spacing:22px;margin-top:22px;color:#1d0d08;text-shadow:0 1px 0 rgba(255,170,150,.35),0 -1px 0 rgba(0,0,0,.35)}
 .about .pai-cap{text-align:center;color:var(--mute);font-size:12px;margin-top:-6px;margin-bottom:12px}
+
+/* ================= 卡通搞笑風 ================= */
+:root{
+  --bg:#fff3d1; --card:#fffdf6; --ink:#2b2118; --mute:#7a6a58; --line:#2b2118;
+  --main:#24b3a3; --main2:#d6f5ef; --yellow:#ffd23f; --pink:#ff7aa8; --gold:#ffb000;
+  --r:18px; --bw:2.5px; --sh:3px 3px 0 var(--ink); --sh2:5px 5px 0 var(--ink);
+}
+html,body{font-family:"Huninn","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  background:var(--bg) radial-gradient(rgba(43,33,24,.07) 1.2px,transparent 1.3px) 0 0/16px 16px}
+b,strong,h2,.btn,.tabs button{font-weight:400}           /* 粉圓體本身就夠粗，不用再加粗 */
+.brand .logo{background:var(--yellow);border:var(--bw) solid var(--ink);box-shadow:var(--sh);border-radius:16px;
+  font-size:30px;transform:rotate(-8deg);animation:wobble 3.2s ease-in-out infinite}
+@keyframes wobble{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(6deg) translateY(-2px)}}
+.brand b{font-size:22px;letter-spacing:2px;color:var(--ink);text-shadow:2px 2px 0 var(--yellow)}
+.brand small{color:var(--mute)}
+.why{border:2px solid var(--ink);background:var(--pink);color:#fff;box-shadow:2px 2px 0 var(--ink);font-weight:400}
+.ghost{border:var(--bw) solid var(--ink);background:#fff;box-shadow:var(--sh);font-size:14px}
+.tabs{gap:10px}
+.tabs button{border:var(--bw) solid var(--ink);background:#fff;color:var(--ink);box-shadow:var(--sh);border-radius:14px;font-size:16px}
+.tabs button.on{background:var(--ink);color:var(--yellow)}
+.chip{border:2px solid var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.chip.on{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+button:active,.btn:active,.chip:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)!important}
+#map{border:var(--bw) solid var(--ink);border-bottom:0;border-radius:22px 22px 0 0;margin:0 6px}
+.leaflet-container{background:#f3efe6}
+body[data-map=warm] .leaflet-tile-pane,body[data-map=warm] .leaflet-gl-layer{filter:saturate(1.05)}
+.hint{background:var(--ink);color:var(--yellow);border:2px solid var(--ink);box-shadow:var(--sh)}
+.hint.add{background:var(--yellow);color:var(--ink)}
+.hint .link{color:var(--ink)}
+.fab{background:var(--pink);color:#fff;border:var(--bw) solid var(--ink);box-shadow:var(--sh2);font-size:34px}
+.fab.small{background:#fff;color:var(--ink);box-shadow:var(--sh)}
+.legend{background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);color:var(--ink)}
+.legend i{border:1.5px solid var(--ink)}
+.leaflet-control-attribution{border-radius:6px 0 0 0}
+
+.rankmodes button{border:2px solid var(--ink);background:#fff;box-shadow:2px 2px 0 var(--ink)}
+.rankmodes button.on{background:var(--yellow)}
+.ranklist li{border:var(--bw) solid var(--ink);box-shadow:var(--sh);border-radius:var(--r)}
+.ranklist li:nth-child(1){background:#fff4b8}
+.ranklist li:nth-child(1) .no{animation:wobble 2.4s ease-in-out infinite}
+.ranklist .sc b{color:var(--ink);background:var(--yellow);border:2px solid var(--ink);border-radius:12px;padding:0 8px;display:inline-block}
+.empty{color:var(--mute)}
+
+.sheet{border:var(--bw) solid var(--ink);border-bottom:0;box-shadow:0 -4px 0 var(--ink);border-radius:26px 26px 0 0;animation:pop .32s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:translateY(60px)}}
+.grab{background:var(--ink);opacity:.25}
+.close{border:2px solid var(--ink);background:#fff;color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.sheet h2{font-size:22px}
+.tag{border:1.5px solid var(--ink);background:var(--main2);color:var(--ink)}
+.tag.pend{background:#ffe7a3;color:var(--ink)}
+.vs{background:#fff;border:var(--bw) solid var(--ink);box-shadow:var(--sh)}
+.vs .mid{color:#fff;background:var(--pink);border:2px solid var(--ink);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;
+  font-size:14px;transform:rotate(-10deg)}
+.vs .v{font-size:26px}
+.fact{background:var(--main2);border:1.5px solid var(--ink)}
+.btn{border:var(--bw) solid var(--ink);box-shadow:var(--sh);background:var(--main);color:#fff;font-size:17px;margin-top:10px;border-radius:16px}
+.btn.sec{background:#fff;color:var(--ink)}
+.btn.line{background:#06c755}
+.btn.google{background:#fff;color:var(--ink);border:var(--bw) solid var(--ink)}
+.rv{border-top:2px dashed rgba(43,33,24,.25)}
+.stars button.on{filter:none;opacity:1;transform:scale(1.15) rotate(-6deg)}
+.yn button{border:2px solid var(--ink);background:#fff}
+.yn button.on{background:var(--yellow);color:var(--ink)}
+input[type=text],textarea,select{border:var(--bw) solid var(--ink);border-radius:14px;box-shadow:inset 2px 2px 0 rgba(43,33,24,.08)}
+.toast{background:var(--yellow);color:var(--ink);border:var(--bw) solid var(--ink);box-shadow:var(--sh);font-size:15px;animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+.demo{border:2px solid var(--ink)}
+.about .pai{border:var(--bw) solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.about .pai:first-child{transform:rotate(-5deg)}
+.about .pai:last-child{transform:rotate(4deg) translateY(-6px)}
+.about a{color:var(--ink)}
+
+/* 星星評分條 */
+.sbar{position:relative;display:inline-block;font-size:15px;line-height:1;letter-spacing:1px;vertical-align:-1px;font-family:-apple-system,"Segoe UI Symbol",sans-serif}
+.sbar-bg{color:#e6dccb;-webkit-text-stroke:1px var(--ink)}
+.sbar-fg{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:var(--gold);-webkit-text-stroke:1px var(--ink)}
+.sbar.big{font-size:20px;margin:2px 0 4px}
+.score-line{display:flex;align-items:center;gap:6px;margin:3px 0 2px}
+.score-line .sn{font-size:15px;color:var(--ink);background:var(--yellow);border:2px solid var(--ink);border-radius:9px;padding:0 6px;line-height:1.3}
+.score-line .cnt{font-size:12px;color:var(--mute)}
+.vs .v{line-height:1.1}

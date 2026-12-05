@@ -3,7 +3,7 @@
   "short_name": "出恭指南",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f6f2ea",
-  "theme_color": "#2f6f62",
+  "background_color": "#fff3d1",
+  "theme_color": "#ffd23f",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
