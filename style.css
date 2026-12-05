@@ -218,3 +218,5 @@ input[type=text],textarea,select{border:var(--bw) solid var(--ink);border-radius
 .sr-item small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sr-empty{padding:14px;color:var(--mute);font-size:14px;text-align:center}
 .btn.danger{background:#fff;color:#d23b3b;border-color:var(--ink)}
+.brand .logo{padding:0;overflow:hidden;font-size:0}
+.brand .logo img{width:100%;height:100%;display:block}
