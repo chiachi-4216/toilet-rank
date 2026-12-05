@@ -78,8 +78,19 @@ const state = { cat: '', tab: 'map', mode: 'best', adding: false, pickMarker: nu
 const hash = location.hash.slice(1).split(',').map(Number);
 const map = L.map('map', { zoomControl: false, preferCanvas: true })
   .setView(hash.length === 3 && hash.every(Number.isFinite) ? [hash[0], hash[1]] : [23.7, 120.95], hash[2] || 8);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19, attribution: '© OpenStreetMap',
+// 地圖底圖：預設 warm（CARTO Positron + 暖色調）。網址加 ?map=voyager / light / osm 可以切換比較
+const TILES = {
+  voyager: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+  light:   'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  warm:    'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+  osm:     'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+};
+const mapStyle = TILES[new URLSearchParams(location.search).get('map')] ? new URLSearchParams(location.search).get('map') : 'warm';
+document.body.dataset.map = mapStyle;
+map.attributionControl.setPrefix(false);
+L.tileLayer(TILES[mapStyle], {
+  maxZoom: 19, subdomains: mapStyle === 'osm' ? 'abc' : 'abcd',
+  attribution: mapStyle === 'osm' ? '© OpenStreetMap' : '© OpenStreetMap © CARTO',
 }).addTo(map);
 const layer = L.layerGroup().addTo(map);
 
