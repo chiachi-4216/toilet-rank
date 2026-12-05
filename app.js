@@ -379,6 +379,7 @@ function openAbout() {
     <p>久而久之，「出恭」就變成上廁所的代稱：上小號叫「出小恭」，上大號叫「出大恭」。</p>
     <p>所以「出恭指南」，就是<b>全台灣上廁所的米其林指南</b>——只是評審是你。</p>
     <button class="btn" data-close>懂了，帶我去找廁所</button>
+    <p style="text-align:center;font-size:12px;margin-top:14px"><a href="privacy.html">隱私權政策</a>　・　<a href="terms.html">服務條款</a></p>
   </div>`);
 }
 $('#aboutBtn').onclick = openAbout;
