@@ -220,3 +220,49 @@ input[type=text],textarea,select{border:var(--bw) solid var(--ink);border-radius
 .btn.danger{background:#fff;color:#d23b3b;border-color:var(--ink)}
 .brand .logo{padding:0;overflow:hidden;font-size:0}
 .brand .logo img{width:100%;height:100%;display:block}
+
+/* 加到主畫面 */
+.ibar{position:fixed;left:12px;right:84px;bottom:calc(64px + var(--safe));z-index:950;display:flex;align-items:center;
+  background:var(--yellow);border:var(--bw) solid var(--ink);border-radius:16px;box-shadow:var(--sh);animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+.ibar-go{flex:1;text-align:left;padding:10px 12px;font-size:15px}
+.ibar-x{width:36px;height:36px;font-size:14px;color:var(--ink)}
+.install h2{font-size:22px;margin-right:40px}
+.install .phone{position:relative;width:190px;margin:6px auto 16px;padding:26px 14px 12px;background:linear-gradient(160deg,#a8dadc,#ffd6e0);
+  border:4px solid var(--ink);border-radius:30px;box-shadow:var(--sh2)}
+.install .notch{position:absolute;top:8px;left:50%;width:56px;height:10px;margin-left:-28px;background:var(--ink);border-radius:9px}
+.install .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px}
+.install .grid i,.install .dock i{display:block;aspect-ratio:1;border-radius:9px;border:1.5px solid rgba(43,33,24,.35)}
+.install .me{position:relative;display:block;font-weight:400}
+.install .me img{width:100%;aspect-ratio:1;border-radius:9px;border:2px solid var(--ink);display:block;animation:wobble 2s ease-in-out infinite}
+.install .me span{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:8px;white-space:nowrap;margin-top:1px}
+.install .me em{position:absolute;right:-20px;top:-14px;font-style:normal;font-size:22px;animation:tap 1s ease-in-out infinite}
+@keyframes tap{50%{transform:translate(-3px,-5px)}}
+.install .dock{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px;padding:7px;background:rgba(255,255,255,.45);border-radius:14px}
+.isteps{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.istep{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid var(--ink);border-radius:14px;padding:10px 12px;box-shadow:2px 2px 0 var(--ink);font-size:15px;line-height:1.7}
+.istep .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--pink);color:#fff;border:2px solid var(--ink);display:grid;place-items:center;font-size:13px;margin-top:2px}
+.istep .btn{margin-top:8px}
+.install .arrow{text-align:center;font-size:16px;line-height:1;color:var(--ink);opacity:.6}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--main2);border:1.5px solid var(--ink);border-radius:9px;padding:0 8px;white-space:nowrap}
+.pill .ico{width:16px;height:16px}
+
+/* 我的評分 */
+.tabs button{font-size:15px;padding:9px 4px}
+#mineView{overflow-y:auto;padding:6px 14px calc(20px + var(--safe))}
+.mine-card{background:#fff;border:var(--bw) solid var(--ink);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:14px;text-align:center}
+.mine-title{display:inline-block;font-size:18px;background:var(--yellow);border:2px solid var(--ink);border-radius:999px;padding:4px 14px;
+  box-shadow:2px 2px 0 var(--ink);transform:rotate(-2deg)}
+.mine-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14px}
+.mine-stats b{display:block;font-size:28px;font-weight:400}
+.mine-stats small{color:var(--mute);font-size:12px}
+.mine-stats div+div{border-left:2px dashed rgba(43,33,24,.2)}
+.mine-next{margin-top:10px;font-size:13px;color:var(--mute)}
+.mine-list li{align-items:flex-start}
+.mine-cm{font-size:13px;margin:2px 0 3px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mine-act{display:flex;flex-direction:column;gap:8px}
+.mini{width:36px;height:36px;border:2px solid var(--ink);border-radius:12px;background:#fff;box-shadow:2px 2px 0 var(--ink);font-size:15px}
+.mine-empty{text-align:center;background:#fff;border:var(--bw) dashed var(--ink);border-radius:var(--r);padding:22px 18px}
+.mine-empty .big{font-size:48px}
+.mine-empty b{font-size:18px;font-weight:400}
+.mine-empty p{color:var(--mute);font-size:14px;margin:6px 0 4px}
+.mine-list li:nth-child(1){background:#fff}

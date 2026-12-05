@@ -34,6 +34,10 @@ async function supabaseApi() {
       { onConflict: 'toilet_id,user_id' })),
     report: async (toilet_id, reason) => ok(await sb.from('reports').insert({ toilet_id, reason })),
     search: async q => ok(await sb.rpc('search_toilets', { q })),
+    myRatings: async () => ok(await sb.from('ratings')
+      .select('*, toilets(id,name,category,city,floor,address,lat,lng,status)')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(500)),
+    deleteRating: async id => ok(await sb.from('ratings').delete().eq('id', id).eq('user_id', user.id)),
     deleteToilet: async id => {
       const { data, error } = await sb.from('toilets').delete().eq('id', id).select('id');
       if (error) throw new Error(error.message);
@@ -74,6 +78,10 @@ async function demoApi() {
       if (t.status === 'pending' && demoRatings.filter(x => x.toilet_id === toilet_id).length >= 3) t.status = 'active';
     },
     report: async () => {},
+    myRatings: async () => demoRatings.filter(r => r.user_id === 'me')
+      .map(r => ({ ...r, toilets: demoToilets.find(t => t.id === r.toilet_id) }))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)),
+    deleteRating: async id => { const i = demoRatings.findIndex(r => r.id === id && r.user_id === 'me'); if (i >= 0) demoRatings.splice(i, 1); },
     search: async q => all().filter(t => t.name.includes(q) || (t.address || '').includes(q)).slice(0, 20),
     deleteToilet: async id => {
       if (demoRatings.some(r => r.toilet_id === id && r.user_id !== 'me')) throw new Error('已經有其他人評過分，不能刪了');
@@ -238,6 +246,8 @@ document.querySelector('.tabs').onclick = e => {
   document.querySelectorAll('.tabs button').forEach(c => c.classList.toggle('on', c === b));
   $('#mapView').classList.toggle('on', state.tab === 'map');
   $('#rankView').classList.toggle('on', state.tab === 'rank');
+  $('#mineView').classList.toggle('on', state.tab === 'mine');
+  $('#chips').style.display = state.tab === 'mine' ? 'none' : '';
   if (state.tab === 'map') map.invalidateSize();
   refresh();
 };
@@ -247,7 +257,76 @@ document.querySelector('.rankmodes').onclick = e => {
   document.querySelectorAll('.rankmodes button').forEach(c => c.classList.toggle('on', c === b));
   loadRank();
 };
-const refresh = () => state.tab === 'map' ? loadMarkers() : loadRank();
+const refresh = () => state.tab === 'map' ? loadMarkers() : state.tab === 'rank' ? loadRank() : loadMine();
+
+// =================== 我的評分 ===================
+const TITLES = [[100, '👑 出恭宗師'], [50, '🏅 廁所米其林評審'], [20, '🧐 馬桶評論家'], [5, '🔍 廁所巡察員'], [1, '🌱 出恭新手'], [0, '🥚 還沒出過恭']];
+const titleOf = n => TITLES.find(([k]) => n >= k)[1];
+async function loadMine() {
+  const box = $('#mineBody');
+  if (!api.user) {
+    box.innerHTML = `<div class="mine-empty"><div class="big">🧻</div><b>登入後就能看到你評過的廁所</b>
+      <p>每一間你評過的都會記在這裡，隨時可以修改或刪除。</p>
+      <button class="btn" id="mineLogin">登入</button></div>`;
+    $('#mineLogin').onclick = () => needLogin('看自己的評分');
+    return;
+  }
+  box.innerHTML = '<div class="empty">載入中…</div>';
+  try {
+    const rows = (await api.myRatings()).filter(r => r.toilets);
+    const n = rows.length;
+    const avg = n ? (rows.reduce((a, r) => a + r.overall, 0) / n).toFixed(1) : '—';
+    const best = rows.filter(r => r.overall === 5).length;
+    const head = `<div class="mine-card">
+      <div class="mine-title">${titleOf(n)}</div>
+      <div class="mine-stats">
+        <div><b>${n}</b><small>評過幾間</small></div>
+        <div><b>${avg}</b><small>平均給分</small></div>
+        <div><b>${best}</b><small>給滿分</small></div>
+      </div>
+      ${n < 5 ? `<div class="mine-next">再評 ${[1, 5, 20, 50, 100].find(k => k > n) - n} 間升級 ⬆</div>` : ''}
+    </div>`;
+    if (!n) {
+      box.innerHTML = head + `<div class="mine-empty"><div class="big">🚽</div><b>你還沒評過任何廁所</b>
+        <p>回地圖找一間剛用過的，給它打個分數吧！</p>
+        <button class="btn" id="goMap">去地圖找廁所</button></div>`;
+      $('#goMap').onclick = () => document.querySelector('[data-tab=map]').click();
+      return;
+    }
+    box.innerHTML = head + `<ul class="ranklist mine-list">${rows.map(r => {
+      const t = r.toilets;
+      return `<li data-tid="${t.id}" data-lat="${t.lat}" data-lng="${t.lng}">
+        <div class="info"><b>${CAT[t.category]?.e ?? ''} ${esc(t.name)}</b>
+          <div class="score-line">${starBar(r.overall)}<span class="cnt">${ago(r.created_at)}</span></div>
+          ${r.comment ? `<div class="mine-cm">「${esc(r.comment)}」</div>` : ''}
+          <small>${esc(t.city || '')}${t.floor ? '・' + esc(t.floor) : ''}${t.status === 'pending' ? '・待確認' : ''}</small></div>
+        <div class="mine-act">
+          <button class="mini" data-act="edit">✏️</button>
+          <button class="mini" data-act="del" data-rid="${r.id}">🗑</button>
+        </div>
+      </li>`;
+    }).join('')}</ul>`;
+  } catch (e) { box.innerHTML = `<div class="empty">載入失敗：${esc(e.message)}</div>`; }
+}
+$('#mineBody').onclick = async e => {
+  const li = e.target.closest('li[data-tid]'); if (!li) return;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  const tid = +li.dataset.tid;
+  if (act === 'del') {
+    if (!confirm('刪除這則評分？')) return;
+    try { await api.deleteRating(+e.target.closest('[data-rid]').dataset.rid); toast('刪掉了'); loadMine(); }
+    catch (err) { toast('刪除失敗：' + err.message); }
+    return;
+  }
+  if (act === 'edit') {
+    const [t, rs] = await Promise.all([api.toilet(tid), api.ratings(tid)]);
+    openRateForm(t, rs.find(r => r.user_id === api.user?.id));
+    return;
+  }
+  document.querySelector('[data-tab=map]').click();
+  map.setView([+li.dataset.lat, +li.dataset.lng], 18);
+  openToilet(tid);
+};
 
 // =================== 排行榜 ===================
 async function loadRank() {
@@ -409,6 +488,7 @@ function openRateForm(t, mine = {}) {
         comment: $('#cm').value.trim().slice(0, 300) || null, nickname,
       });
       toast('評分完成，功德 +1 🙏');
+      if (state.tab === 'mine') loadMine();
       openToilet(t.id); loadMarkers();
     } catch (e) { toast('送出失敗：' + e.message); $('#submitRate').disabled = false; }
   };
@@ -468,7 +548,7 @@ function renderLogin(u) {
   $('#loginBtn').textContent = u ? '登出' : '登入';
   $('#loginBtn').onclick = () => u ? api.logout() : needLogin('評分');
 }
-api.onAuth(renderLogin);
+api.onAuth(u => { renderLogin(u); if (state.tab === 'mine') loadMine(); });
 renderLogin(api.user);
 
 // =================== 為什麼叫出恭 ===================
@@ -485,12 +565,96 @@ function openAbout() {
     <p>久而久之，「出恭」就變成上廁所的代稱：上小號叫「出小恭」，上大號叫「出大恭」。</p>
     <p>所以「出恭指南」，就是<b>全台灣上廁所的米其林指南</b>——只是評審是你。</p>
     <button class="btn" data-close>懂了，帶我去找廁所</button>
+    <button class="btn sec" onclick="openInstall()">📲 加到手機主畫面</button>
     <p style="text-align:center;font-size:12px;margin-top:14px"><a href="privacy.html">隱私權政策</a>　・　<a href="terms.html">服務條款</a></p>
   </div>`);
 }
 $('#aboutBtn').onclick = openAbout;
 // 第一次來的人自動跳一次
 try { if (!localStorage.getItem('seenAbout')) { localStorage.setItem('seenAbout', '1'); setTimeout(openAbout, 600); } } catch {}
+
+// =================== 加到主畫面 ===================
+const UA = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/.test(UA);
+const isLINE = /\bLine\//i.test(UA);
+const inApp = isLINE || /FBAN|FBAV|Instagram|Messenger|MicroMessenger|Threads|Barcelona/i.test(UA);
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
+
+const SHARE_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7.5 7.5 12 3l4.5 4.5"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+const ADD_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+const DOTS_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+
+function homeMock() {
+  const apps = ['#8ecae6', '#ffb4a2', '#b5e48c', '#cdb4db', '#ffd6a5', '#a0c4ff', '#bde0fe', '#f4a261', '#90be6d', '#e9c46a', '#c8b6ff'];
+  const cells = apps.map(c => `<i style="background:${c}"></i>`);
+  cells.splice(6, 0, '<b class="me"><img src="icon.svg" alt=""><span>出恭指南</span><em>👆</em></b>');
+  return `<div class="phone"><div class="notch"></div><div class="grid">${cells.join('')}</div>
+    <div class="dock"><i style="background:#06c755"></i><i style="background:#4cc9f0"></i><i style="background:#f72585"></i><i style="background:#fb8500"></i></div></div>`;
+}
+
+function openInstall() {
+  let steps;
+  if (inApp) {
+    steps = `
+      <div class="istep"><span class="n">1</span><div>現在是在 ${isLINE ? 'LINE' : 'App'} 裡面開的，要先<b>用瀏覽器打開</b>：
+        ${isLINE ? '<button class="btn" id="openExt">用瀏覽器打開 ↗</button>'
+                 : `點右上角 <span class="pill">${DOTS_SVG} ⋯</span> →「在瀏覽器中開啟」`}</div></div>
+      <div class="istep"><span class="n">2</span><div>到瀏覽器後，再點一次畫面下方的 <b>📲 加到主畫面</b> 照著做</div></div>`;
+  } else if (isIOS) {
+    steps = `
+      <div class="istep"><span class="n">1</span><div>點 Safari 下方（或網址列旁）的 <span class="pill">${SHARE_SVG} 分享</span></div></div>
+      <div class="arrow">⬇</div>
+      <div class="istep"><span class="n">2</span><div>往下滑，點 <span class="pill">${ADD_SVG} 加入主畫面</span></div></div>
+      <div class="arrow">⬇</div>
+      <div class="istep"><span class="n">3</span><div>右上角按 <span class="pill">加入</span>，完成！</div></div>`;
+  } else if (installEvt) {
+    steps = `<button class="btn" id="doInstall">📲 一鍵加到主畫面</button>`;
+  } else {
+    steps = `
+      <div class="istep"><span class="n">1</span><div>點瀏覽器右上角 <span class="pill">${DOTS_SVG} 選單</span></div></div>
+      <div class="arrow">⬇</div>
+      <div class="istep"><span class="n">2</span><div>點 <span class="pill">${ADD_SVG} 加到主畫面</span>（或「安裝應用程式」）</div></div>
+      <div class="arrow">⬇</div>
+      <div class="istep"><span class="n">3</span><div>按 <span class="pill">新增</span>，完成！</div></div>`;
+  }
+  openSheet(`<div class="install">
+    <h2>不想內急時找不到廁所？🚽💨</h2>
+    <div class="sub">把出恭指南加到手機主畫面，像 App 一樣一點就開，最近的廁所馬上找到。</div>
+    ${homeMock()}
+    <div class="isteps">${steps}</div>
+    <button class="btn sec" data-close>下次再說</button>
+  </div>`);
+  $('#openExt') && ($('#openExt').onclick = () => {
+    const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); location.href = u.toString();
+  });
+  $('#doInstall') && ($('#doInstall').onclick = async () => {
+    installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null;
+    if (r.outcome === 'accepted') { closeSheet(); toast('加好了！內急時一點就開 🚽'); }
+  });
+}
+window.openInstall = openInstall;
+
+// 手機、還沒加到主畫面的人：第 2 次以後來訪，或停留 20 秒，才顯示提示條（不要一進來就煩人）
+(function installNudge() {
+  if (isStandalone || !(isIOS || isAndroid)) return;
+  let visits = 0, snooze = 0;
+  try { visits = +localStorage.getItem('visits') + 1; localStorage.setItem('visits', visits); snooze = +localStorage.getItem('installSnooze') || 0; } catch {}
+  if (Date.now() < snooze) return;
+  const show = () => {
+    if (document.querySelector('.ibar')) return;
+    document.body.insertAdjacentHTML('beforeend',
+      '<div class="ibar"><button class="ibar-go">📲 <b>加到主畫面</b>，內急不用找</button><button class="ibar-x" aria-label="關閉">✕</button></div>');
+    document.querySelector('.ibar-go').onclick = () => { document.querySelector('.ibar')?.remove(); openInstall(); };
+    document.querySelector('.ibar-x').onclick = () => {
+      document.querySelector('.ibar')?.remove();
+      try { localStorage.setItem('installSnooze', Date.now() + 7 * 864e5); } catch {}
+    };
+  };
+  setTimeout(show, visits >= 2 ? 2500 : 20000);
+})();
 
 // =================== 其他 ===================
 let toastTimer;
