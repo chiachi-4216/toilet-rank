@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>出恭指南｜全台最舒適廁所，網民說了算</title>
+<meta name="description" content="全台灣公廁、百貨公司、飯店大廳廁所，網民真心評比。">
+<meta name="theme-color" content="#2f6f62">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🚽</span><div><b>出恭指南 <button id="aboutBtn" class="why">為什麼叫出恭？</button></b><small>全台最舒適廁所，網民說了算</small></div></div>
+  <button id="loginBtn" class="ghost">登入</button>
+</header>
+
+<nav class="tabs">
+  <button data-tab="map" class="on">🗺 地圖</button>
+  <button data-tab="rank">🏆 排行榜</button>
+</nav>
+
+<div id="chips" class="chips"></div>
+
+<main>
+  <section id="mapView" class="view on">
+    <div id="map"></div>
+    <div id="zoomHint" class="hint">放大地圖就會出現廁所 🔍</div>
+    <div id="addHint" class="hint add" hidden>點地圖選位置 👇 <button id="cancelAdd" class="link">取消</button></div>
+    <button id="locateBtn" class="fab small" title="我的位置">◎</button>
+    <button id="addBtn" class="fab" title="新增廁所">＋</button>
+    <div class="legend"><i style="background:#2f9e74"></i>4.5↑<i style="background:#8cbf3f"></i>3.5↑<i style="background:#f0b429"></i>2.5↑<i style="background:#e5534b"></i>低分<i class="pend"></i>待確認<i style="background:#b8b2a7"></i>未評</div>
+  </section>
+
+  <section id="rankView" class="view">
+    <div class="rankmodes">
+      <button data-mode="best" class="on">💖 網民最愛</button>
+      <button data-mode="irony">🤡 官方特優，網民傻眼</button>
+      <button data-mode="worst">💀 地獄級</button>
+    </div>
+    <ol id="rankList" class="ranklist"></ol>
+  </section>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="grab"></div>
+  <button class="close" data-close>✕</button>
+  <div id="sheetBody"></div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
